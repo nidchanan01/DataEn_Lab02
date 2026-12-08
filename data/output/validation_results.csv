@@ -1,0 +1,12 @@
+check_name,format,expected,actual,status
+row_count,csv,42481,42481,PASS
+row_count,ndjson,42481,42481,PASS
+row_count,parquet,42481,42481,PASS
+row_count,nested_ndjson,42481,42481,PASS
+difference_rows,csv,0,0,PASS
+difference_rows,ndjson,0,0,PASS
+difference_rows,parquet,0,0,PASS
+difference_rows,nested_ndjson,0,0,PASS
+mutation_value_changed_detected,parquet_copy,2,2,PASS
+mutation_duplicate_detected,parquet_copy,1,1,PASS
+except_without_all_misses_duplicate,parquet_copy,0,0,PASS

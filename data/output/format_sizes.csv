@@ -1,0 +1,5 @@
+﻿"Name","Length"
+"retail.csv","3721534"
+"retail.ndjson","8636908"
+"retail.parquet","350952"
+"retail_nested.ndjson","9019237"

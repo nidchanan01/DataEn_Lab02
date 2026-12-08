@@ -1,0 +1,161 @@
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <title>Online Retail: Data Formats</title>
+  <style>
+    body { font-family: sans-serif; max-width: 900px; margin: 2rem auto; }
+    .card { border: 1px solid #ccc; border-radius: 8px; padding: 1rem; margin-bottom: 1.5rem; }
+    table { border-collapse: collapse; width: 100%; margin-top: 1rem; }
+    th, td { border: 1px solid #ddd; padding: 6px 10px; text-align: left; }
+    th { background: #eef; }
+    pre { background: #222; color: #eee; padding: 1rem; overflow-x: auto; }
+    .error { color: red; }
+    .pass { color: #1f7a4d; font-weight: bold; }
+    .fail { color: #b3392f; font-weight: bold; }
+    .note { color: #666; font-size: 0.9rem; }
+    td pre { margin: 0; font-size: 0.8rem; }
+  </style>
+</head>
+<body>
+  <h1>Online Retail: Data Formats &amp; Validation</h1>
+  <p>ข้อมูลเดือนธันวาคม 2010 (42,481 แถว) ส่งออกเป็น CSV, NDJSON, Parquet แล้วอ่านกลับมาตรวจด้วย DuckDB</p>
+
+  {% if error %}<p class="error">{{ error }}</p>{% endif %}
+
+  <div class="card">
+    <h2>Query 1: ตรวจความถูกต้องหลัง Export</h2>
+    <p>นับแถว และเทียบค่าด้วย EXCEPT ALL สองทิศทาง ต้องได้ difference_rows = 0 ทุก format
+       (อ่านต้นทางและไฟล์ทั้ง 4 ชุด อาจใช้เวลาสักครู่ หลังกดให้รอจนตารางขึ้น)</p>
+    <form method="POST">
+      <input type="hidden" name="which" value="q1">
+      <button type="submit">Run Query 1</button>
+    </form>
+    <details><summary>ดู SQL</summary><pre>{{ sql_q1 }}</pre></details>
+    {% if result.q1 %}
+    <table>
+      <tr>{% for c in result.q1[0] %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for row in result.q1[1] %}
+      <tr>{% for v in row %}
+        {% if loop.last %}<td class="{{ 'pass' if v == 'PASS' else 'fail' }}">{{ v }}</td>
+        {% else %}<td>{{ v }}</td>{% endif %}
+      {% endfor %}</tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Query 2: Top N ประเทศตามรายได้สุทธิ</h2>
+    <p>เลือก format ที่จะอ่าน ผลต้องเหมือนกันทุก format (รายได้ = quantity x unit_price รวมแถวคืนสินค้า)</p>
+    <form method="POST">
+      <input type="hidden" name="which" value="q2">
+      อ่านจาก
+      <select name="fmt2">
+        {% for f in ['csv', 'ndjson', 'parquet'] %}
+        <option value="{{ f }}" {{ 'selected' if form.fmt2 == f }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+      Top <input type="number" name="top_n" value="{{ form.top_n }}" min="1" max="20">
+      <button type="submit">Run Query 2</button>
+    </form>
+    <details><summary>ดู SQL</summary><pre>{{ sql_q2 }}</pre></details>
+    {% if result.q2 %}
+    <table>
+      <tr>{% for c in result.q2[0] %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for row in result.q2[1] %}
+      <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Query 3: สัดส่วนใบยกเลิก</h2>
+    <p>invoice ที่ขึ้นต้นด้วย C คือใบยกเลิก</p>
+    <form method="POST">
+      <input type="hidden" name="which" value="q3">
+      อ่านจาก
+      <select name="fmt3">
+        {% for f in ['csv', 'ndjson', 'parquet'] %}
+        <option value="{{ f }}" {{ 'selected' if form.fmt3 == f }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Run Query 3</button>
+    </form>
+    <details><summary>ดู SQL</summary><pre>{{ sql_q3 }}</pre></details>
+    {% if result.q3 %}
+    <table>
+      <tr>{% for c in result.q3[0] %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for row in result.q3[1] %}
+      <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Query 4: Mutation test (จำลองข้อมูลผิด)</h2>
+    <p>ทำสำเนาข้อมูลใน memory แล้วแอบแก้ จากนั้นดูว่าตัวตรวจจับได้ไหม (ไม่แตะไฟล์จริง)</p>
+    <form method="POST">
+      <input type="hidden" name="which" value="q6">
+      <select name="kind">
+        <option value="value" {{ 'selected' if form.kind == 'value' }}>แก้ราคา 1 แถว</option>
+        <option value="duplicate" {{ 'selected' if form.kind == 'duplicate' }}>เพิ่มแถวซ้ำ 1 แถว</option>
+      </select>
+      <button type="submit">Run Query 4</button>
+    </form>
+    <details><summary>ดู SQL</summary><pre>{{ sql_q6 }}</pre></details>
+    {% if result.q6 %}
+    <table>
+      <tr>{% for c in result.q6[0] %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for row in result.q6[1] %}
+      <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </table>
+    <p class="note">diff_except_all = EXCEPT ALL สองทิศทาง, diff_except_plain = EXCEPT ธรรมดา (ตัดแถวซ้ำทิ้ง)</p>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Query 5: EXPLAIN (แผน query ไม่ใช่ benchmark)</h2>
+    <p>ดูว่าแผนอ่านกี่คอลัมน์ และ filter อยู่ตรงไหน ไม่ได้วัดความเร็ว</p>
+    <form method="POST">
+      <input type="hidden" name="which" value="q4">
+      <select name="fmt4">
+        {% for f in ['csv', 'ndjson', 'parquet'] %}
+        <option value="{{ f }}" {{ 'selected' if form.fmt4 == f }}>{{ f }}</option>
+        {% endfor %}
+      </select>
+      <button type="submit">Run Query 5</button>
+    </form>
+    <details><summary>ดู SQL</summary><pre>{{ sql_q4 }}</pre></details>
+    {% if result.q4 %}
+      {% for row in result.q4[1] %}<pre>{{ row[1] }}</pre>{% endfor %}
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>ขนาดไฟล์ที่ Export</h2>
+    <p>จากข้อมูล 42,481 แถวเท่ากัน อ่านจากระบบไฟล์ (ไม่ใช่ SQL) ขนาดขึ้นกับข้อมูล การบีบอัด และ writer settings ไม่ได้บอกว่าเร็วกว่า</p>
+    <form method="POST">
+      <input type="hidden" name="which" value="q5">
+      <button type="submit">ดูขนาดไฟล์</button>
+    </form>
+    {% if result.q5 %}
+    <table>
+      <tr>{% for c in result.q5[0] %}<th>{{ c }}</th>{% endfor %}</tr>
+      {% for row in result.q5[1] %}
+      <tr>{% for v in row %}<td>{{ v }}</td>{% endfor %}</tr>
+      {% endfor %}
+    </table>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>Setup: View ที่ใช้อ่านไฟล์</h2>
+    <p>ทุก query ด้านบนอ่านผ่าน view เหล่านี้ (กำหนด schema เองตอนอ่าน CSV และ NDJSON)</p>
+    <details><summary>ดู SQL</summary><pre>{{ setup_sql }}</pre></details>
+  </div>
+</body>
+</html>

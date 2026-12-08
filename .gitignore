@@ -1,0 +1,4 @@
+data/*.duckdb
+__pycache__/
+*.pyc
+Online Retail.xlsx
